@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Instagram, Mail, MessageCircle, MapPin } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { Button } from '../components/Button';
+import { extractUserFriendlyError } from '../config/firebase';
 import { submitEnquiry } from '../services/craftlaneService';
 import { buildWhatsAppUrl, formatMailtoUrl, normalizeInstagramUrl } from '../utils/links';
 import { validateEnquiry, type FieldErrors } from '../utils/validation';
@@ -69,10 +70,10 @@ export function ContactPage() {
     } catch (err) {
       setFeedback({
         kind: 'error',
-        text:
-          err instanceof Error
-            ? err.message
-            : 'Unable to send your enquiry right now. Please try again later.',
+        text: extractUserFriendlyError(
+          err,
+          'Unable to send your enquiry right now. Please try again later.'
+        ),
       });
     } finally {
       setSubmitting(false);

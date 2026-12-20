@@ -1,0 +1,7 @@
+{
+  "firestore": {
+    "database": "ai-studio-craftlane-a1367e88-3152-4ff9-8968-f52b51fdc506",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

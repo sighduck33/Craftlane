@@ -107,6 +107,11 @@ export function ProjectDetailModal({ project, onClose }: ProjectDetailModalProps
             <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed whitespace-pre-line">
               {project.fullDescription}
             </p>
+            {project.technologies && project.technologies.length > 0 && (
+              <p className="pt-2 text-xs text-[var(--color-ink-subtle)]">
+                Tools: {project.technologies.join(' · ')}
+              </p>
+            )}
           </div>
 
           <div className="pt-4 border-t border-[var(--color-border)] flex flex-wrap items-center gap-3">

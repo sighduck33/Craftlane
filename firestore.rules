@@ -1,0 +1,296 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Single-Administrator Configuration
+    // -------------------------------------------------------------------------
+    // After signing in with Google once at /admin, copy your displayed Firebase
+    // UID and paste it between the quotes below, then redeploy firestore.rules.
+    // While empty (''), ALL admin writes and private reads stay disabled.
+    function adminUid() {
+      return '';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && adminUid() != ''
+        && request.auth.uid == adminUid();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (val == '' || val.matches('^(https?://|/([^/]|$)).*'));
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 160
+        && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title', 'shortDescription', 'fullDescription', 'category',
+          'images', 'technologies', 'projectUrl', 'featured', 'published',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'shortDescription', 'fullDescription', 'category',
+          'images', 'technologies', 'projectUrl', 'featured', 'published',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 120)
+        && isValidString(data.shortDescription, 0, 300)
+        && isValidString(data.fullDescription, 0, 5000)
+        && isValidString(data.category, 1, 80)
+        && isValidStringList(data.images, 10)
+        && isValidStringList(data.technologies, 15)
+        && isValidOptionalUrl(data.projectUrl, 500)
+        && data.featured is bool
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'imageUrl', 'deliverables',
+          'turnaroundNote', 'visible', 'displayOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'imageUrl', 'deliverables',
+          'turnaroundNote', 'visible', 'displayOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 120)
+        && isValidString(data.description, 1, 2000)
+        && isValidOptionalUrl(data.imageUrl, 500)
+        && isValidStringList(data.deliverables, 15)
+        && isValidString(data.turnaroundNote, 0, 120)
+        && data.visible is bool
+        && (data.displayOrder is int || data.displayOrder is float)
+        && data.displayOrder >= 0
+        && data.displayOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPricing(data) {
+      return data.keys().hasAll([
+          'title', 'pricingType', 'currency', 'unitLabel',
+          'description', 'notes', 'visible', 'displayOrder',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'pricingType', 'amount', 'currency', 'unitLabel',
+          'description', 'notes', 'visible', 'displayOrder',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.title, 1, 120)
+        && (data.pricingType == 'fixed' || data.pricingType == 'starting' || data.pricingType == 'custom')
+        && (!('amount' in data) || ((data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 10000000))
+        && isValidString(data.currency, 3, 5)
+        && isValidString(data.unitLabel, 0, 40)
+        && isValidString(data.description, 1, 1500)
+        && isValidString(data.notes, 0, 500)
+        && data.visible is bool
+        && (data.displayOrder is int || data.displayOrder is float)
+        && data.displayOrder >= 0
+        && data.displayOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'brandName', 'tagline', 'introduction', 'whatsappNumber',
+          'instagramUrl', 'contactEmail', 'locationLabel', 'customQuoteNote',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName', 'tagline', 'introduction', 'whatsappNumber',
+          'instagramUrl', 'contactEmail', 'locationLabel', 'customQuoteNote',
+          'updatedAt'
+        ])
+        && isValidString(data.brandName, 1, 80)
+        && isValidString(data.tagline, 0, 240)
+        && isValidString(data.introduction, 0, 2000)
+        && isValidString(data.whatsappNumber, 0, 30)
+        && isValidString(data.instagramUrl, 0, 200)
+        && (data.contactEmail == '' || isValidEmail(data.contactEmail))
+        && isValidString(data.locationLabel, 0, 120)
+        && isValidString(data.customQuoteNote, 0, 500)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'phone', 'serviceInterest', 'message', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'email', 'phone', 'serviceInterest', 'message', 'createdAt'
+        ])
+        && isValidString(data.name, 2, 100)
+        && isValidEmail(data.email)
+        && isValidString(data.phone, 0, 30)
+        && isValidString(data.serviceInterest, 0, 160)
+        && isValidString(data.message, 10, 2000)
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Projects (public read published only; single-admin write)
+    // -------------------------------------------------------------------------
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (isAdmin() || (resource != null && existing().published == true));
+      allow list: if isAdmin() || resource.data.published == true;
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'shortDescription', 'fullDescription', 'category',
+          'images', 'technologies', 'projectUrl', 'featured', 'published',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Services (public read visible only; single-admin write)
+    // -------------------------------------------------------------------------
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (isAdmin() || (resource != null && existing().visible == true));
+      allow list: if isAdmin() || resource.data.visible == true;
+      allow create: if isAdmin()
+        && isValidId(serviceId)
+        && isValidService(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(serviceId)
+        && isValidService(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'imageUrl', 'deliverables',
+          'turnaroundNote', 'visible', 'displayOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Pricing (public read visible only; single-admin write)
+    // -------------------------------------------------------------------------
+    match /pricing/{pricingId} {
+      allow get: if isValidId(pricingId) && (isAdmin() || (resource != null && existing().visible == true));
+      allow list: if isAdmin() || resource.data.visible == true;
+      allow create: if isAdmin()
+        && isValidId(pricingId)
+        && isValidPricing(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(pricingId)
+        && isValidPricing(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'pricingType', 'amount', 'currency', 'unitLabel',
+          'description', 'notes', 'visible', 'displayOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(pricingId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Website Settings (only /settings/public allowed)
+    // -------------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if settingId == 'public';
+      allow list: if false;
+      allow create: if isAdmin()
+        && settingId == 'public'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && settingId == 'public'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'tagline', 'introduction', 'whatsappNumber',
+          'instagramUrl', 'contactEmail', 'locationLabel', 'customQuoteNote',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && settingId == 'public';
+    }
+
+    // -------------------------------------------------------------------------
+    // Enquiries (validated public create only; single-admin read/delete)
+    // -------------------------------------------------------------------------
+    match /enquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Admin authorization check document (no public access)
+    // -------------------------------------------------------------------------
+    match /adminMeta/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(docId)
+        && incoming().keys().hasAll(['verified', 'updatedAt'])
+        && incoming().keys().hasOnly(['verified', 'updatedAt'])
+        && incoming().verified is bool
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+  }
+}

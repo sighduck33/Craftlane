@@ -1,6 +1,6 @@
 /**
  * Core data models for Craftlane.
- * When Firebase Firestore is connected, each collection maps directly to these types.
+ * Each interface mirrors the schema in firebase-blueprint.json and firestore.rules.
  */
 
 export type PricingType = 'fixed' | 'starting' | 'custom';
@@ -12,11 +12,12 @@ export interface Project {
   fullDescription: string;
   category: string;
   images: string[];
+  technologies: string[];
   projectUrl?: string;
   featured: boolean;
   published: boolean;
-  createdAt?: string;
-  updatedAt?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface ServiceItem {
@@ -24,18 +25,16 @@ export interface ServiceItem {
   title: string;
   description: string;
   imageUrl?: string;
-  iconName?: string;
   deliverables?: string[];
   turnaroundNote?: string;
   visible: boolean;
   displayOrder: number;
-  createdAt?: string;
-  updatedAt?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface PricingItem {
   id: string;
-  serviceId?: string;
   title: string;
   pricingType: PricingType;
   amount?: number;
@@ -45,7 +44,8 @@ export interface PricingItem {
   notes?: string;
   visible: boolean;
   displayOrder: number;
-  updatedAt?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface SiteSettings {
@@ -57,7 +57,7 @@ export interface SiteSettings {
   contactEmail: string;
   locationLabel: string;
   customQuoteNote: string;
-  updatedAt?: string;
+  updatedAt?: unknown;
 }
 
 export interface EnquirySubmission {
@@ -67,7 +67,7 @@ export interface EnquirySubmission {
   phone?: string;
   serviceInterest?: string;
   message: string;
-  createdAt?: string;
+  createdAt?: unknown;
 }
 
 export type ConnectionState = 'unconfigured' | 'connected' | 'error';

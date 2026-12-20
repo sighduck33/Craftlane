@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A portfolio project showcased on Craftlane.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "shortDescription": { "type": "string", "maxLength": 300 },
+        "fullDescription": { "type": "string", "maxLength": 5000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "images": { "type": "array", "description": "Up to 10 validated external or relative image URLs." },
+        "technologies": { "type": "array", "description": "Up to 15 tools or technologies used." },
+        "projectUrl": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "shortDescription",
+        "fullDescription",
+        "category",
+        "images",
+        "technologies",
+        "projectUrl",
+        "featured",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "A creative or digital service offered by Craftlane.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "deliverables": { "type": "array", "description": "Up to 15 key features or deliverables." },
+        "turnaroundNote": { "type": "string", "maxLength": 120 },
+        "visible": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "imageUrl",
+        "deliverables",
+        "turnaroundNote",
+        "visible",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PricingItem": {
+      "title": "PricingItem",
+      "description": "A pricing tier or quotation entry displayed on Craftlane.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pricingType": { "type": "string", "enum": ["fixed", "starting", "custom"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 5 },
+        "unitLabel": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "visible": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "pricingType",
+        "currency",
+        "unitLabel",
+        "description",
+        "notes",
+        "visible",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Editable public Craftlane branding and contact details.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "introduction": { "type": "string", "maxLength": 2000 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "instagramUrl": { "type": "string", "maxLength": 200 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "locationLabel": { "type": "string", "maxLength": 120 },
+        "customQuoteNote": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "tagline",
+        "introduction",
+        "whatsappNumber",
+        "instagramUrl",
+        "contactEmail",
+        "locationLabel",
+        "customQuoteNote",
+        "updatedAt"
+      ]
+    },
+    "EnquirySubmission": {
+      "title": "EnquirySubmission",
+      "description": "Private customer enquiry submitted from the public contact form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "phone": { "type": "string", "maxLength": 30 },
+        "serviceInterest": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "phone", "serviceInterest", "message", "createdAt"]
+    },
+    "AdminMeta": {
+      "title": "AdminMeta",
+      "description": "Protected verification document readable only by the single authorized admin UID.",
+      "type": "object",
+      "properties": {
+        "verified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["verified", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "Project" },
+      "description": "Published portfolio projects readable publicly; all writes and unpublished reads restricted to the single authorized admin UID."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "ServiceItem" },
+      "description": "Visible service entries readable publicly; writes and hidden reads restricted to the single authorized admin UID."
+    },
+    "/pricing/{pricingId}": {
+      "schema": { "$ref": "PricingItem" },
+      "description": "Visible pricing entries readable publicly; writes and hidden reads restricted to the single authorized admin UID."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "SiteSettings" },
+      "description": "Single public settings document at /settings/public; writes restricted to the single authorized admin UID."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "EnquirySubmission" },
+      "description": "Customer enquiries allowing validated public create only; read, list, update, and delete restricted to the single authorized admin UID."
+    },
+    "/adminMeta/{docId}": {
+      "schema": { "$ref": "AdminMeta" },
+      "description": "Admin-only verification path used by /admin to confirm backend authorization."
+    }
+  }
+}
