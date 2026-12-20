@@ -11,11 +11,9 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     // Single-Administrator Configuration
     // -------------------------------------------------------------------------
-    // After signing in with Google once at /admin, copy your displayed Firebase
-    // UID and paste it between the quotes below, then redeploy firestore.rules.
-    // While empty (''), ALL admin writes and private reads stay disabled.
+    // Single-Administrator Configuration: locked exclusively to Craftlane's owner UID.
     function adminUid() {
-      return '';
+      return '9fOm0sszVmOEh3JwKexJrj2xHOF3';
     }
 
     function incoming() {
