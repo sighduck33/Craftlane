@@ -166,24 +166,92 @@ function mapSettings(data?: Record<string, unknown>): SiteSettings {
 }
 
 function mapEnquiry(id: string, data: Record<string, unknown>): EnquirySubmission {
+  const safe = data && typeof data === 'object' ? data : {};
+  const rawPhone = safe.phone;
+  const phone =
+    typeof rawPhone === 'string'
+      ? rawPhone
+      : typeof rawPhone === 'number' && Number.isFinite(rawPhone)
+        ? String(rawPhone)
+        : '';
+
   return {
     id,
-    name: typeof data.name === 'string' ? data.name : '',
-    email: typeof data.email === 'string' ? data.email : '',
-    phone: typeof data.phone === 'string' ? data.phone : '',
-    serviceInterest: typeof data.serviceInterest === 'string' ? data.serviceInterest : '',
-    message: typeof data.message === 'string' ? data.message : '',
-    createdAt: data.createdAt,
+    name: typeof safe.name === 'string' ? safe.name : '',
+    email: typeof safe.email === 'string' ? safe.email : '',
+    phone,
+    serviceInterest: typeof safe.serviceInterest === 'string' ? safe.serviceInterest : '',
+    message: typeof safe.message === 'string' ? safe.message : '',
+    createdAt: safe.createdAt,
   };
 }
 
-function toTimestampMs(value: unknown): number {
-  if (!value) return 0;
-  if (typeof value === 'object' && value !== null && 'toMillis' in value) {
-    const fn = (value as { toMillis?: () => number }).toMillis;
-    if (typeof fn === 'function') return fn();
+export function parseTimestampDate(value: unknown): Date | null {
+  if (value === null || value === undefined) return null;
+
+  try {
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? null : value;
+    }
+
+    if (typeof value === 'object') {
+      const candidate = value as {
+        toDate?: () => Date;
+        toMillis?: () => number;
+        seconds?: number;
+        nanoseconds?: number;
+        _seconds?: number;
+        _nanoseconds?: number;
+      };
+
+      if (typeof candidate.toDate === 'function') {
+        const date = candidate.toDate();
+        return date instanceof Date && !Number.isNaN(date.getTime()) ? date : null;
+      }
+
+      if (typeof candidate.toMillis === 'function') {
+        const date = new Date(candidate.toMillis());
+        return Number.isNaN(date.getTime()) ? null : date;
+      }
+
+      const secs =
+        typeof candidate.seconds === 'number'
+          ? candidate.seconds
+          : typeof candidate._seconds === 'number'
+            ? candidate._seconds
+            : null;
+      if (secs !== null && Number.isFinite(secs)) {
+        const nanos =
+          typeof candidate.nanoseconds === 'number'
+            ? candidate.nanoseconds
+            : typeof candidate._nanoseconds === 'number'
+              ? candidate._nanoseconds
+              : 0;
+        const date = new Date(secs * 1000 + Math.floor(nanos / 1e6));
+        return Number.isNaN(date.getTime()) ? null : date;
+      }
+      return null;
+    }
+
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    if (typeof value === 'string' && value.trim()) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+  } catch {
+    return null;
   }
-  return 0;
+
+  return null;
+}
+
+function toTimestampMs(value: unknown): number {
+  const date = parseTimestampDate(value);
+  return date ? date.getTime() : 0;
 }
 
 /**

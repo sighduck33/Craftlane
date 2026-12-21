@@ -315,7 +315,12 @@ export function AdminPage() {
           <SettingsManager settings={workspace.settings} onChanged={refreshAll} />
         )}
         {tab === 'enquiries' && (
-          <EnquiriesManager enquiries={workspace.enquiries} onChanged={refreshAll} />
+          <EnquiriesManager
+            enquiries={workspace.enquiries}
+            onChanged={refreshAll}
+            loading={loadingData}
+            error={dataError}
+          />
         )}
       </div>
     </div>
