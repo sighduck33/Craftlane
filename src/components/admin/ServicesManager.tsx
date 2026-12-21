@@ -1,6 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '../Button';
+import { ImageDisplayControls } from './ImageDisplayControls';
+import {
+  DEFAULT_IMAGE_DISPLAY,
+  encodeImageUrlWithDisplay,
+  isSameAsFallbackDisplay,
+  parseImageUrlAndDisplay,
+  type ImageDisplaySettings,
+} from '../../utils/imageDisplay';
 import { extractUserFriendlyError } from '../../config/firebase';
 import { deleteServiceById, saveService } from '../../services/craftlaneService';
 import type { ServiceItem } from '../../types';
@@ -20,10 +28,18 @@ const EMPTY_FORM = {
   visible: true,
 };
 
+const SERVICE_DEFAULT_DISPLAY: ImageDisplaySettings = {
+  ...DEFAULT_IMAGE_DISPLAY,
+  fit: 'cover',
+  aspectRatio: '16:9',
+  position: 'center',
+};
+
 export function ServicesManager({ services, onChanged }: ServicesManagerProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [imageDisplay, setImageDisplay] = useState<ImageDisplaySettings>(SERVICE_DEFAULT_DISPLAY);
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -31,21 +47,24 @@ export function ServicesManager({ services, onChanged }: ServicesManagerProps) {
   const openCreate = () => {
     setEditingId(null);
     setForm({ ...EMPTY_FORM, displayOrder: services.length });
+    setImageDisplay(SERVICE_DEFAULT_DISPLAY);
     setMessage(null);
     setShowForm(true);
   };
 
   const openEdit = (service: ServiceItem) => {
+    const parsedImage = parseImageUrlAndDisplay(service.imageUrl);
     setEditingId(service.id);
     setForm({
       title: service.title,
       description: service.description,
-      imageUrl: service.imageUrl ?? '',
+      imageUrl: parsedImage.url,
       deliverablesText: (service.deliverables ?? []).join('\n'),
       turnaroundNote: service.turnaroundNote ?? '',
       displayOrder: service.displayOrder,
       visible: service.visible,
     });
+    setImageDisplay(parsedImage.settings ?? SERVICE_DEFAULT_DISPLAY);
     setMessage(null);
     setShowForm(true);
   };
@@ -54,6 +73,7 @@ export function ServicesManager({ services, onChanged }: ServicesManagerProps) {
     setShowForm(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setImageDisplay(SERVICE_DEFAULT_DISPLAY);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -66,11 +86,24 @@ export function ServicesManager({ services, onChanged }: ServicesManagerProps) {
 
     setSaving(true);
     try {
+      const shouldEncode = !isSameAsFallbackDisplay(imageDisplay, '16:9');
+      const finalImageUrl = form.imageUrl.trim()
+        ? encodeImageUrlWithDisplay(form.imageUrl, shouldEncode ? imageDisplay : null)
+        : '';
+      if (finalImageUrl.length > 500) {
+        setMessage({
+          kind: 'error',
+          text: 'Image URL is too long to save with display settings (max 500 characters). Please use a shorter URL.',
+        });
+        setSaving(false);
+        return;
+      }
+
       await saveService({
         id: editingId ?? undefined,
         title: form.title,
         description: form.description,
-        imageUrl: form.imageUrl,
+        imageUrl: finalImageUrl,
         deliverables: form.deliverablesText
           .split('\n')
           .map((d) => d.trim())
@@ -235,6 +268,14 @@ export function ServicesManager({ services, onChanged }: ServicesManagerProps) {
               </div>
             </div>
           </div>
+
+          <ImageDisplayControls
+            label="Service image display"
+            previewUrls={form.imageUrl.trim() ? [form.imageUrl] : []}
+            value={imageDisplay}
+            defaultValue={SERVICE_DEFAULT_DISPLAY}
+            onChange={setImageDisplay}
+          />
 
           <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
             <input

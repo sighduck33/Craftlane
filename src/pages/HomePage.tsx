@@ -5,7 +5,7 @@ import servicesImage from '../assets/images/craftlane_services_flatlay_179778888
 import portfolioBackdrop from '../assets/images/craftlane_portfolio_backdrop_1797788889969.jpg';
 import { useContent } from '../context/ContentContext';
 import { ButtonLink } from '../components/Button';
-import { SafeImage } from '../components/SafeImage';
+import { FramedImage } from '../components/SafeImage';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
 import { buildWhatsAppUrl, normalizeInstagramUrl } from '../utils/links';
 import type { Project } from '../types';
@@ -109,14 +109,14 @@ export function HomePage() {
                 className="group cursor-pointer flex flex-col"
                 onClick={() => setSelectedProject(project)}
               >
-                <div className="aspect-[4/3] overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas-subtle)]">
-                  <SafeImage
-                    src={project.images[0]}
-                    alt={project.title}
-                    fallbackLabel={project.title}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
-                </div>
+                <FramedImage
+                  src={project.images[0]}
+                  alt={project.title}
+                  fallbackAspectRatio="4 / 3"
+                  fallbackLabel={project.title}
+                  containerClassName="rounded-lg border border-[var(--color-border)]"
+                  imgClassName="transition-transform duration-300 group-hover:scale-[1.02]"
+                />
                 <div className="mt-4 flex flex-col gap-1">
                   <p className="text-xs text-[var(--color-ink-subtle)]">
                     {project.category} · Featured

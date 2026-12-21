@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, X } from 'lucide-react';
 import type { Project } from '../types';
 import { sanitizeHttpUrl } from '../utils/links';
-import { SafeImage } from './SafeImage';
+import { FramedImage } from './SafeImage';
 import { ButtonLink } from './Button';
 
 interface ProjectDetailModalProps {
@@ -66,12 +66,14 @@ export function ProjectDetailModal({ project, onClose }: ProjectDetailModalProps
         </div>
 
         <div className="p-6 sm:p-8 space-y-6">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[var(--color-canvas-subtle)]">
-            <SafeImage
+          <div className="relative w-full">
+            <FramedImage
               src={safeImages[imageIndex]}
               alt={`${project.title} preview ${imageIndex + 1}`}
+              fallbackAspectRatio="16 / 10"
               fallbackLabel={project.title}
               loading="eager"
+              containerClassName="rounded-md"
             />
             {safeImages.length > 1 && (
               <div className="absolute bottom-3 right-3 flex items-center gap-2 bg-[var(--color-surface)]/95 rounded-md border border-[var(--color-border)] p-1">

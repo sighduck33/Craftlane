@@ -2,6 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '../Button';
 import { SafeImage } from '../SafeImage';
+import { ImageDisplayControls } from './ImageDisplayControls';
+import {
+  DEFAULT_IMAGE_DISPLAY,
+  encodeImageUrlWithDisplay,
+  isSameAsFallbackDisplay,
+  parseImageUrlAndDisplay,
+  type ImageDisplaySettings,
+} from '../../utils/imageDisplay';
 import { extractUserFriendlyError } from '../../config/firebase';
 import { deleteProjectById, saveProject } from '../../services/craftlaneService';
 import type { Project } from '../../types';
@@ -23,10 +31,18 @@ const EMPTY_FORM = {
   published: true,
 };
 
+const PROJECT_DEFAULT_DISPLAY: ImageDisplaySettings = {
+  ...DEFAULT_IMAGE_DISPLAY,
+  fit: 'cover',
+  aspectRatio: '4:3',
+  position: 'center',
+};
+
 export function ProjectsManager({ projects, onChanged }: ProjectsManagerProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [imageDisplay, setImageDisplay] = useState<ImageDisplaySettings>(PROJECT_DEFAULT_DISPLAY);
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -34,23 +50,29 @@ export function ProjectsManager({ projects, onChanged }: ProjectsManagerProps) {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setImageDisplay(PROJECT_DEFAULT_DISPLAY);
     setMessage(null);
     setShowForm(true);
   };
 
   const openEdit = (project: Project) => {
+    const parsedImages = project.images.map((raw) => parseImageUrlAndDisplay(raw));
+    const existingDisplay =
+      parsedImages.find((item) => item.settings !== null)?.settings ?? PROJECT_DEFAULT_DISPLAY;
+
     setEditingId(project.id);
     setForm({
       title: project.title,
       shortDescription: project.shortDescription,
       fullDescription: project.fullDescription,
       category: project.category,
-      imagesText: project.images.join('\n'),
+      imagesText: parsedImages.map((item) => item.url).filter(Boolean).join('\n'),
       technologiesText: (project.technologies ?? []).join(', '),
       projectUrl: project.projectUrl ?? '',
       featured: project.featured,
       published: project.published,
     });
+    setImageDisplay(existingDisplay);
     setMessage(null);
     setShowForm(true);
   };
@@ -59,6 +81,7 @@ export function ProjectsManager({ projects, onChanged }: ProjectsManagerProps) {
     setShowForm(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setImageDisplay(PROJECT_DEFAULT_DISPLAY);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -71,10 +94,22 @@ export function ProjectsManager({ projects, onChanged }: ProjectsManagerProps) {
 
     setSaving(true);
     try {
-      const images = form.imagesText
+      const rawImages = form.imagesText
         .split('\n')
         .map((line) => line.trim())
         .filter(Boolean);
+      const shouldEncode = !isSameAsFallbackDisplay(imageDisplay, '4:3');
+      const images = rawImages.map((rawUrl) =>
+        encodeImageUrlWithDisplay(rawUrl, shouldEncode ? imageDisplay : null)
+      );
+      if (images.some((u) => u.length > 500)) {
+        setMessage({
+          kind: 'error',
+          text: 'One of the image URLs is too long to save with display settings (max 500 characters). Please use a shorter URL.',
+        });
+        setSaving(false);
+        return;
+      }
       const technologies = form.technologiesText
         .split(',')
         .map((t) => t.trim())
@@ -293,6 +328,14 @@ export function ProjectsManager({ projects, onChanged }: ProjectsManagerProps) {
               </div>
             </div>
           </div>
+
+          <ImageDisplayControls
+            label="Project image display"
+            previewUrls={form.imagesText.split('\n')}
+            value={imageDisplay}
+            defaultValue={PROJECT_DEFAULT_DISPLAY}
+            onChange={setImageDisplay}
+          />
 
           <div className="flex flex-wrap items-center gap-6 pt-1 text-sm">
             <label className="inline-flex items-center gap-2 cursor-pointer">

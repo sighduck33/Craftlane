@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { EmptyState } from '../components/EmptyState';
 import { ButtonLink } from '../components/Button';
-import { SafeImage } from '../components/SafeImage';
+import { FramedImage } from '../components/SafeImage';
 
 export function ServicesPage() {
   const { services, loading, status } = useContent();
@@ -37,13 +37,13 @@ export function ServicesPage() {
                 className="flex flex-col border border-[var(--color-border)] bg-[var(--color-surface)] rounded-lg overflow-hidden"
               >
                 {service.imageUrl && (
-                  <div className="aspect-[16/9] bg-[var(--color-canvas-subtle)] border-b border-[var(--color-border)]">
-                    <SafeImage
-                      src={service.imageUrl}
-                      alt={service.title}
-                      fallbackLabel={service.title}
-                    />
-                  </div>
+                  <FramedImage
+                    src={service.imageUrl}
+                    alt={service.title}
+                    fallbackAspectRatio="16 / 9"
+                    fallbackLabel={service.title}
+                    containerClassName="border-b border-[var(--color-border)]"
+                  />
                 )}
                 <div className="p-6 sm:p-8 flex flex-col flex-1">
                   <p className="text-xs font-mono-tabular text-[var(--color-ink-subtle)]">

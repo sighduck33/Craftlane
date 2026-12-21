@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useContent } from '../context/ContentContext';
 import { EmptyState } from '../components/EmptyState';
 import { ButtonLink } from '../components/Button';
-import { SafeImage } from '../components/SafeImage';
+import { FramedImage } from '../components/SafeImage';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
 import type { Project } from '../types';
 
@@ -96,14 +96,14 @@ export function PortfolioPage() {
                 onClick={() => setActiveProject(project)}
                 className="group cursor-pointer flex flex-col"
               >
-                <div className="aspect-[4/3] overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas-subtle)]">
-                  <SafeImage
-                    src={project.images[0]}
-                    alt={project.title}
-                    fallbackLabel={project.title}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                </div>
+                <FramedImage
+                  src={project.images[0]}
+                  alt={project.title}
+                  fallbackAspectRatio="4 / 3"
+                  fallbackLabel={project.title}
+                  containerClassName="rounded-lg border border-[var(--color-border)]"
+                  imgClassName="transition-transform duration-300 group-hover:scale-[1.03]"
+                />
                 <div className="mt-4 flex flex-col gap-1">
                   <p className="text-xs text-[var(--color-ink-subtle)]">
                     {project.category}
